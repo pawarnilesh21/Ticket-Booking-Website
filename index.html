@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LiveStage | Concert tickets</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">Live<span>Stage</span></a>
+      <nav>
+        <a href="#concerts">Concerts</a>
+        <a href="#account" id="account-link">Login / Register</a>
+        <button id="logout" hidden>Log out</button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">GOOD MUSIC. GREAT MEMORIES.</p>
+        <h1>
+          Your next live
+          <br>
+          moment starts here.
+        </h1>
+        <p>Find a concert, grab your ticket, and enjoy the show.</p>
+        <a class="button" href="#concerts">Explore concerts</a>
+        <div class="music" aria-hidden="true">
+          ♫
+        </div>
+      </section>
+      <section id="concerts">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">FIND YOUR NEXT SHOW</p>
+            <h2>Upcoming concerts</h2>
+          </div>
+          <span id="concert-count">
+          </span>
+        </div>
+        <div id="concert-list" class="grid">
+        </div>
+      </section>
+      <section id="account">
+        <p class="eyebrow">JOIN THE CROWD</p>
+        <h2>Your account</h2>
+        <p id="account-status" role="status">
+        </p>
+        <div id="auth-forms">
+          <div class="account-buttons" aria-label="Choose login or registration">
+            <button id="show-login" type="button" aria-pressed="true" aria-controls="login-form">Login</button>
+            <button id="show-register" type="button" class="secondary" aria-pressed="false" aria-controls="register-form">Register</button>
+          </div>
+          <form id="login-form" class="panel">
+            <h3>Welcome back</h3>
+            <label for="login-name">Username</label>
+            <input id="login-name" required autocomplete="username">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required autocomplete="current-password">
+            <button type="submit">Log in</button>
+            <p id="login-message" role="status">
+            </p>
+          </form>
+          <form id="register-form" class="panel" hidden>
+            <h3>Create an account</h3>
+            <label for="register-name">Username</label>
+            <input id="register-name" minlength="6" pattern=".*[0-9].*" required autocomplete="username" aria-describedby="username-help">
+            <small id="username-help">At least 6 characters, including one number.</small>
+            <label for="register-password">Password</label>
+            <input id="register-password" type="password" required autocomplete="new-password">
+            <button type="submit">Register</button>
+            <p id="register-message" role="status">
+            </p>
+          </form>
+        </div>
+      </section>
+      <section id="my-bookings" hidden>
+        <h2>My bookings</h2>
+        <div id="booking-list" class="grid">
+        </div>
+      </section>
+    </main>
+    <footer>LiveStage · A simple concert booking project</footer>
+  </body>
+</html>

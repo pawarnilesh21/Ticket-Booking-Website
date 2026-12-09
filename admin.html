@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin | LiveStage</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">Live<span>Stage</span></a>
+      <nav>
+        <a href="index.html">All concerts</a>
+      </nav>
+    </header>
+    <main>
+      <form id="admin-login-form" class="panel">
+        <h2>Admin login</h2>
+        <label for="admin-username">Username</label>
+        <input id="admin-username" required autocomplete="username">
+        <label for="admin-password">Password</label>
+        <input id="admin-password" type="password" required autocomplete="current-password">
+        <button type="submit">Log in as admin</button>
+        <p id="admin-login-message" role="status">
+        </p>
+      </form>
+      <button id="admin-logout" hidden>Log out</button>
+      <section id="admin" hidden>
+        <p class="eyebrow">ADMIN AREA</p>
+        <h2>Manage concerts</h2>
+        <form id="concert-form" class="panel">
+          <h3 id="form-title">Add a concert</h3>
+          <input id="concert-id" type="hidden">
+          <div class="grid two">                         
+            <div>
+              <label for="artist">Artist name</label>
+              <input id="artist" required>
+            </div>
+            <div>
+              <label for="location">Location</label>
+              <input id="location" required>
+            </div>
+            <div>
+              <label for="concert-date">Concert date and time</label>
+              <input id="concert-date" type="datetime-local" required>
+            </div>
+            <div>
+              <label for="ticket-price">Ticket price (INR)</label>
+              <input id="ticket-price" type="number" min="0" step="0.01" required>
+            </div>
+            <div>
+              <label for="ticket-count">Available tickets</label>
+              <input id="ticket-count" type="number" min="0" step="1" required>
+            </div>
+            <div>
+              <label for="booking-end">Booking closes</label>
+              <input id="booking-end" type="datetime-local" required>
+            </div>
+          </div>
+          <button type="submit">Save concert</button>
+          <button id="cancel-edit" type="button" class="secondary" hidden>Cancel edit</button>
+          <p id="admin-message" role="status">
+          </p>
+        </form>
+        <div id="admin-list" class="grid">
+        </div>
+      </section>
+    </main>
+    <footer>LiveStage · Concert management</footer>
+    <script src="app.js"></script>
+    <script>
+      // This page has its own admin login and concert management code.
+      function isAdmin() {
+        const user = currentUser();
+        return user && user.role === 'admin';
+      }
+    
+      function renderAdmin() {
+        document.getElementById('admin-login-form').hidden = !!isAdmin();
+        document.getElementById('admin-logout').hidden = !isAdmin();
+        document.getElementById('admin').hidden = !isAdmin();
+        const list = document.getElementById('admin-list');
+        list.innerHTML = '';
+    
+        if (!isAdmin()) {
+          return;
+        }
+    
+        const data = readData();
+        for (const concert of data.concerts) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.innerHTML = details(concert);
+    
+          const editButton = document.createElement('button');
+          editButton.textContent = 'Edit';
+          editButton.className = 'secondary';
+          editButton.addEventListener('click', function () {
+            editConcert(concert.id);
+          });
+    
+          const deleteButton = document.createElement('button');
+          deleteButton.textContent = 'Delete';
+          deleteButton.className = 'danger';
+          deleteButton.addEventListener('click', function () {
+            deleteConcert(concert.id);
+          });
+    
+          card.appendChild(editButton);
+          card.appendChild(deleteButton);
+          list.appendChild(card);
+        }
+    
+        updateTimers();
+      }
+    
+      function resetConcertForm() {
+        document.getElementById('concert-form').reset();
+        document.getElementById('concert-id').value = '';
+        document.getElementById('form-title').textContent = 'Add a concert';
+        document.getElementById('cancel-edit').hidden = true;
+      }
+    
+      // Convert a saved date to the local date input format.
+      function localDate(value) {
+        const date = new Date(value);
+        const offset = date.getTimezoneOffset() * 60000;
+        return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+      }
+    
+      function editConcert(id) {
+        if (!isAdmin()) {
+          return;
+        }
+    
+        const concert = findConcert(id);
+        if (!concert) {
+          message('admin-message', 'This concert is no longer available.', true);
+          renderAdmin();
+          return;
+        }
+    
+        document.getElementById('concert-id').value = concert.id;
+        document.getElementById('artist').value = concert.artist;
+        document.getElementById('location').value = concert.location;
+        document.getElementById('concert-date').value = localDate(concert.date);
+        document.getElementById('booking-end').value = localDate(concert.end);
+        document.getElementById('ticket-count').value = concert.tickets;
+        document.getElementById('ticket-price').value = concert.price || 0;
+        document.getElementById('form-title').textContent = 'Edit concert';
+        document.getElementById('cancel-edit').hidden = false;
+        document.getElementById('artist').focus();
+      }
+    
+      function deleteConcert(id) {
+        if (!isAdmin()) {
+          return;
+        }
+    
+        if (!confirm('Delete this concert? Existing booking receipts will remain.')) {
+          return;
+        }
+    
+        const data = readData();
+        for (let i = 0; i < data.concerts.length; i++) {
+          if (data.concerts[i].id === id) {
+            data.concerts.splice(i, 1);
+            break;
+          }
+        }
+    
+        saveData(data);
+        resetConcertForm();
+        renderAdmin();
+        message('admin-message', 'Concert deleted.');
+      }
+    
+      function saveConcert(event) {
+        event.preventDefault();
+        if (!isAdmin()) {
+          return;
+        }
+    
+        const artist = document.getElementById('artist').value.trim();
+        const location = document.getElementById('location').value.trim();
+        const date = document.getElementById('concert-date').value;
+        const end = document.getElementById('booking-end').value;
+        const ticketText = document.getElementById('ticket-count').value;
+        const priceText = document.getElementById('ticket-price').value;
+        const tickets = Number(ticketText);
+        const price = Number(priceText);
+    
+        if (!artist || !location || !date || !end || ticketText === '' || priceText === '') {
+          message('admin-message', 'Please fill in every field.', true);
+          return;
+        }
+    
+        if (!Number.isSafeInteger(tickets) || tickets < 0) {
+          message('admin-message', 'Tickets must be a whole number, 0 or more.', true);
+          return;
+        }
+    
+        if (!Number.isFinite(price) || price < 0 || !/^\d+(\.\d{1,2})?$/.test(priceText)) {
+          message('admin-message', 'Use a price of 0 or more, with up to 2 decimal places.', true);
+          return;
+        }
+    
+        const concertDate = new Date(date);
+        const closingDate = new Date(end);
+        const now = new Date();
+        if (isNaN(concertDate.getTime()) || isNaN(closingDate.getTime())) {
+          message('admin-message', 'Enter valid dates.', true);
+          return;
+        }
+    
+        if (concertDate <= now || closingDate <= now || closingDate > concertDate) {
+          message('admin-message', 'Use future dates. Booking must close on or before the concert starts.', true);
+          return;
+        }
+    
+        const data = readData();
+        const editId = document.getElementById('concert-id').value;
+        const concert = {
+          id: editId || String(Date.now()),
+          artist: artist,
+          location: location,
+          date: concertDate.toISOString(),
+          end: closingDate.toISOString(),
+          tickets: tickets,
+          price: price
+        };
+    
+        if (editId === '') {
+          data.concerts.push(concert);
+        } else {
+          let found = false;
+          for (let i = 0; i < data.concerts.length; i++) {
+            if (data.concerts[i].id === editId) {
+              data.concerts[i] = concert;
+              found = true;
+              break;
+            }
+          }
+    
+          if (!found) {
+            message('admin-message', 'This concert was deleted. Cancel and add a new concert.', true);
+            return;
+          }
+        }
+    
+        saveData(data);
+        resetConcertForm();
+        renderAdmin();
+        message('admin-message', 'Concert saved successfully.');
+      }
+    
+      function loginAdmin(event) {
+        event.preventDefault();
+        const username = document.getElementById('admin-username').value.trim();
+        const password = document.getElementById('admin-password').value;
+        const data = readData();
+    
+        for (const user of data.users) {
+          if (user.username === username && user.password === password && user.role === 'admin') {
+            sessionStorage.setItem(SESSION_KEY, user.username);
+            document.getElementById('admin-login-form').reset();
+            message('admin-login-message', '');
+            renderAdmin();
+            return;
+          }
+        }
+    
+        message('admin-login-message', 'Incorrect admin username or password.', true);
+      }
+    
+      document.getElementById('admin-login-form').addEventListener('submit', loginAdmin);
+      document.getElementById('concert-form').addEventListener('submit', saveConcert);
+      document.getElementById('cancel-edit').addEventListener('click', resetConcertForm);
+      document.getElementById('admin-logout').addEventListener('click', function () {
+        sessionStorage.removeItem(SESSION_KEY);
+        resetConcertForm();
+        renderAdmin();
+      });
+    
+      window.addEventListener('storage', function (event) {
+        if (event.key === DATA_KEY) {
+          renderAdmin();
+        }
+      });
+    
+      renderAdmin();
+    </script>
+  </body>
+</html>

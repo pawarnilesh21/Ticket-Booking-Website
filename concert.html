@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Concert details | LiveStage</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">Live<span>Stage</span></a>
+      <nav>
+        <a href="index.html">All concerts</a>
+      </nav>
+    </header>
+    <main class="detail-main">
+      <p class="eyebrow">YOU'RE ONE STEP AWAY</p>
+      <h1>Concert details</h1>
+      <div id="concert-detail" class="panel">
+      </div>
+      <p id="detail-message" role="status">
+      </p>
+      <a href="index.html#my-bookings">Back to concerts &amp; my bookings</a>
+    </main>
+    <footer>LiveStage · Make it a night to remember</footer>
+    <script src="app.js"></script>
+    <script>
+      // Booking confirmation belongs only to this page.
+      const concertId = new URLSearchParams(window.location.search).get('id');
+      let confirmed = false;
+    
+      function renderDetail() {
+        const concert = findConcert(concertId);
+        const container = document.getElementById('concert-detail');
+    
+        if (!concert) {
+          container.textContent = 'This concert is no longer available.';
+          return;
+        }
+    
+        let html = details(concert);
+        html += '<p>Booking closes: ' + escapeText(formatDate(concert.end)) + '</p>';
+    
+        if (confirmed) {
+          html += '<p>Your ticket is confirmed. View it in My bookings.</p>';
+        } else if (concert.tickets === 0 || closed(concert)) {
+          html += bookingAction(concert);
+        } else if (!currentUser()) {
+          html += '<p>Please log in before booking.</p>';
+          html += '<a class="button" href="index.html#account">Log in / Register</a>';
+        } else {
+          html += '<p>Book one ticket for this concert.</p>';
+          html += '<button id="confirm-booking">Confirm booking</button>';
+        }
+    
+        container.innerHTML = html;
+        const button = document.getElementById('confirm-booking');
+        if (button) {
+          button.addEventListener('click', confirmBooking);
+        }
+    
+        updateTimers();
+      }
+    
+      function confirmBooking() {
+        if (confirmed) {
+          return;
+        }
+    
+        const user = currentUser();
+        const data = readData();
+        let concert = null;
+    
+        for (const item of data.concerts) {
+          if (item.id === concertId) {
+            concert = item;
+            break;
+          }
+        }
+    
+        if (!user || !concert || concert.tickets <= 0 || closed(concert)) {
+          renderDetail();
+          message('detail-message', 'Booking unavailable. Check your login and ticket availability.', true);
+          return;
+        }
+    
+        concert.tickets = concert.tickets - 1;
+        data.bookings.push({
+          id: String(Date.now()),
+          username: user.username,
+          concertId: concert.id,
+          artist: concert.artist,
+          date: concert.date,
+          location: concert.location,
+          price: concert.price || 0
+        });
+    
+        saveData(data);
+        confirmed = true;
+        renderDetail();
+        message('detail-message', 'Success! Your ticket has been booked. Enjoy the concert!');
+      }
+    
+      // Remove the confirmation button when booking closes.
+      setInterval(function () {
+        const button = document.getElementById('confirm-booking');
+        const concert = findConcert(concertId);
+        if (button && (!concert || closed(concert) || concert.tickets === 0)) {
+          renderDetail();
+        }
+      }, 1000);
+    
+      window.addEventListener('storage', function (event) {
+        if (event.key === DATA_KEY) {
+          renderDetail();
+        }
+      });
+    
+      renderDetail();
+    </script>
+  </body>
+</html>
